@@ -9,7 +9,6 @@
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
-from torch.cuda.amp import autocast, GradScaler
 from tqdm import tqdm
 import os
 import json
@@ -20,6 +19,31 @@ from model import LLM
 from tokenizer import BPETokenizer
 from dataset import TextDataset
 from pdf_reader import read_pdfs_from_directory
+
+# Mixed precision 지원 (CUDA가 있을 때만)
+if torch.cuda.is_available():
+    from torch.cuda.amp import autocast, GradScaler
+else:
+    # CPU에서는 mixed precision을 사용하지 않음
+    class autocast:
+        def __init__(self, *args, **kwargs):
+            pass
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            pass
+    
+    class GradScaler:
+        def __init__(self, *args, **kwargs):
+            pass
+        def scale(self, loss):
+            return loss
+        def unscale_(self, optimizer):
+            pass
+        def step(self, optimizer):
+            optimizer.step()
+        def update(self):
+            pass
 
 
 def train_epoch(model, dataloader, optimizer, criterion, scaler, device, 
